@@ -104,10 +104,11 @@ export async function POST(req: Request) {
     scan_accessibility: "Tilgængelighed",
     scan_best_practices: "Teknik",
     scan_problems: "Fundne problemer",
+    scan_facts: "Om siden",
   };
   const extraRows: [string, string][] = Object.entries(EXTRA_LABELS)
     .filter(([k]) => rawExtra[k] !== undefined && rawExtra[k] !== "")
-    .map(([k, l]) => [l, String(rawExtra[k]).slice(0, 300)]);
+    .map(([k, l]) => [l, String(rawExtra[k]).slice(0, k === "scan_problems" ? 1500 : 300)]);
 
   const rows: [string, string][] = [
     ["Vej", flows[flowKey].label],
@@ -135,7 +136,8 @@ export async function POST(req: Request) {
           flows[flowKey].label,
           ...answerColumns.map((c) => (answers[c.id] !== undefined ? label(c.id) : "")),
           potential,
-          ...Object.keys(EXTRA_LABELS).map((k) => String(rawExtra[k] ?? "")),
+          // Arket har faste kolonner – "Om siden" står kun i mailen
+          ...["scan_url", "scan_performance", "scan_seo", "scan_accessibility", "scan_best_practices", "scan_problems"].map((k) => String(rawExtra[k] ?? "").slice(0, 1500)),
           attr.utm_source, attr.utm_medium, attr.utm_campaign, attr.utm_content, attr.utm_term,
           attr.gclid, attr.fbclid, attr.landing_page, attr.referrer, "Ny", "", "",
           body.marketingConsent === true ? "Ja" : "Nej",

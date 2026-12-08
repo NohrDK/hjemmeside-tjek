@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import FormEngine from "./form/FormEngine";
-import type { ScanResult } from "@/app/api/scan/route";
+import type { ScanResult } from "@/lib/scan-types";
+import ScanReport, { FindingItem, summaryLine } from "./ScanReport";
 import type { Answers, Step } from "@/lib/form-schema";
 import { trackEvent } from "@/lib/tracking";
 
@@ -17,7 +18,7 @@ type Props = {
   sender: string;
 };
 
-const loadingSteps = ["Åbner hjemmesiden", "Måler hastighed på mobil", "Tjekker synlighed på Google", "Kigger på kontaktmuligheder", "Samler resultatet"];
+const loadingSteps = ["Åbner hjemmesiden", "Måler hastighed på mobil", "Tjekker synlighed på Google", "Kigger på kontakt og tillid", "Leder efter måling og sporing", "Samler rapporten"];
 
 function band(score: number) {
   return score >= 90 ? "good" : score >= 50 ? "mid" : "bad";
@@ -46,10 +47,7 @@ function Gauge({ label, score }: { label: string; score: number }) {
 function fixesFromScan(r: ScanResult | null): string[] {
   if (!r) return [];
   const out = new Set<string>();
-  if (r.scores && r.scores.performance < 70) out.add("speed");
-  if (r.scores && r.scores.seo < 80) out.add("seo");
-  const map: Record<string, string> = { https: "https", tel: "tel", form: "form", title: "seo", desc: "seo", h1: "h1", viewport: "mobile" };
-  for (const c of r.checks) if (!c.ok && map[c.id]) out.add(map[c.id]);
+  for (const f of r.findings) if (f.status !== "ok" && f.fix) out.add(f.fix);
   return [...out];
 }
 
@@ -100,7 +98,8 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
     setTimeout(() => document.querySelector<HTMLElement>("#start .engine__title")?.focus({ preventScroll: true }), 500);
   }
 
-  const failed = result?.checks.filter((c) => !c.ok) ?? [];
+  const bad = result?.findings.filter((f) => f.status === "bad") ?? [];
+  const warn = result?.findings.filter((f) => f.status === "warn") ?? [];
   const scanSummary = result
     ? {
         scan_url: result.url,
@@ -108,7 +107,12 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
         scan_seo: result.scores?.seo ?? "",
         scan_accessibility: result.scores?.accessibility ?? "",
         scan_best_practices: result.scores?.bestPractices ?? "",
-        scan_problems: failed.map((c) => `Ikke ok: ${c.label}`).join(", "),
+        scan_problems: [
+          `Samlet ${result.overall}/100.`,
+          bad.length ? `Bør rettes: ${bad.map((f) => f.title).join("; ")}.` : "",
+          warn.length ? `Kan forbedres: ${warn.map((f) => f.title).join("; ")}.` : "",
+        ].filter(Boolean).join(" "),
+        scan_facts: [`Bygget med: ${result.cms || "ukendt"}`, `Måling: ${result.tracking.join(", ") || "ingen fundet"}`].join(". "),
       }
     : undefined;
   const host = result ? result.url.replace(/^https?:\/\//, "") : "";
@@ -184,6 +188,16 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
             {state === "done" && result && (
               <div className="scanresult">
                 <p className="scanresult__host">Resultat for {host}</p>
+                <div className={`overall overall--${result.overall >= 80 ? "good" : result.overall >= 50 ? "mid" : "bad"}`}>
+                  <p className="overall__num">
+                    {result.overall}
+                    <span>/100</span>
+                  </p>
+                  <div>
+                    <p className="overall__label">Samlet karakter</p>
+                    <p className="overall__text">{summaryLine(result.findings)}</p>
+                  </div>
+                </div>
                 {result.scores ? (
                   <div className="gauges">
                     <Gauge label="Hastighed på mobil" score={result.scores.performance} />
@@ -192,31 +206,26 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
                     <Gauge label="Teknik" score={result.scores.bestPractices} />
                   </div>
                 ) : (
-                  <p className="scanresult__note">{result.psiError} Vi har stadig tjekket siden selv herunder.</p>
+                  <p className="scanresult__note">{result.psiError} Vi har stadig tjekket resten af siden.</p>
                 )}
-                {result.metrics.lcp && (
-                  <p className="scanresult__metric">
-                    Siden er færdig med at vise sit indhold efter <strong>{result.metrics.lcp}</strong> på en mobil.
-                  </p>
+                {bad.length > 0 && (
+                  <>
+                    <p className="scanresult__sub">Det vigtigste at rette</p>
+                    <ul className="findings findings--short">
+                      {bad.slice(0, 3).map((f) => (
+                        <FindingItem key={f.id} f={f} compact />
+                      ))}
+                    </ul>
+                  </>
                 )}
-                {result.checks.length > 0 && (
-                  <ul className="checks">
-                    {result.checks.map((c) => (
-                      <li key={c.id} className={c.ok ? "ok" : "bad"}>
-                        <span className="checks__icon" aria-hidden="true">
-                          {c.ok ? "✓" : "!"}
-                        </span>
-                        <span>
-                          <strong>{c.label}</strong>
-                          <span className="checks__info">{c.info}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <button type="button" className="btn btn--light btn--wide" onClick={() => toForm("fix")}>
-                  Få fast pris på at få det rettet
-                </button>
+                <div className="scanresult__actions">
+                  <button type="button" className="btn btn--light btn--wide" onClick={() => toForm("fix")}>
+                    Få fast pris på at få det rettet
+                  </button>
+                  <a className="btn btn--ghost btn--wide" href="#rapport">
+                    Se hele rapporten ({result.findings.length} punkter)
+                  </a>
+                </div>
               </div>
             )}
 
@@ -239,6 +248,8 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
           </div>
         </div>
       </section>
+
+      {state === "done" && result && <ScanReport result={result} host={host} onFix={() => toForm("fix")} />}
 
       <section className="section section--tint formsection" aria-labelledby="prisoverslag">
         <div className="wrap formsection__inner">

@@ -50,12 +50,14 @@ const contactFields = (websiteRequired: boolean) => [
 /** Valgmulighederne i "Hvad vil du have rettet?" – id'erne matcher scannerens tjek, så de kan forvælges */
 export const fixOptions = [
   { value: "speed", label: "Hastighed på mobil" },
+  { value: "seo", label: "Synlighed på Google" },
+  { value: "mobile", label: "Visning og brugervenlighed på mobil" },
   { value: "tel", label: "Telefonnummer, der kan trykkes på" },
-  { value: "form", label: "Kontaktformular på forsiden" },
-  { value: "seo", label: "Titler og beskrivelser til Google" },
-  { value: "h1", label: "Overskrifter og opbygning" },
+  { value: "form", label: "Kontaktformular og kontaktoplysninger" },
+  { value: "maaling", label: "Måling af besøg og annoncer" },
+  { value: "cookie", label: "Cookiebanner, der overholder reglerne" },
+  { value: "opdatering", label: "Opdatering af system og plugins" },
   { value: "https", label: "Sikker forbindelse (HTTPS)" },
-  { value: "mobile", label: "Visning på mobil" },
   { value: "forslag", label: "Ved ikke – giv mig et forslag" },
 ];
 
