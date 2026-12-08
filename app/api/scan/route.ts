@@ -13,6 +13,8 @@ export type ScanResult = {
   metrics: { lcp?: string; fcp?: string; cls?: string } ;
   checks: Check[];
   psiError?: string;
+  /** Googles egen fejlbesked – vises ikke på siden, men kan ses i browserens netværksfane */
+  psiDetail?: string;
 };
 
 const cache = new Map<string, { at: number; data: ScanResult }>();
@@ -146,9 +148,15 @@ export async function GET(req: Request) {
     scores: psi.status === "fulfilled" ? psi.value.scores : null,
     metrics: psi.status === "fulfilled" ? psi.value.metrics : {},
     checks: html.status === "fulfilled" ? html.value : [],
-    ...(psi.status === "rejected" ? { psiError: "Googles måling svarede ikke denne gang." } : {}),
+    ...(psi.status === "rejected"
+      ? {
+          psiError: "Googles måling svarede ikke denne gang.",
+          psiDetail: String(psi.reason).replace(/key=[^&\s]+/g, "key=***").slice(0, 200),
+        }
+      : {}),
   };
   if (psi.status === "rejected") console.error("PageSpeed fejlede", { url, error: String(psi.reason) });
-  cache.set(url, { at: now, data });
+  // Gem kun fulde resultater, så en midlertidig fejl hos Google ikke hænger ved i en time
+  if (data.scores) cache.set(url, { at: now, data });
   return NextResponse.json(data);
 }
