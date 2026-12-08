@@ -18,37 +18,117 @@ const company = {
   phone: "29 89 02 00",
 };
 
-const form: Step[] = [
+const sources: Step = {
+  id: "sources",
+  type: "multi",
+  title: "Hvor kommer jeres kunder fra i dag?",
+  hint: "Vælg alle, der passer.",
+  options: [
+    { value: "google", label: "Google" },
+    { value: "meta", label: "Facebook og Instagram" },
+    { value: "egne_annoncer", label: "Annoncer, vi selv kører" },
+    { value: "anbefalinger", label: "Anbefalinger" },
+    { value: "ved_ikke", label: "Ved ikke helt" },
+  ],
+};
+
+const contactFields = (websiteRequired: boolean) => [
   {
-    id: "need",
+    id: "website" as const,
+    label: websiteRequired ? "Hjemmeside" : "Nuværende hjemmeside (hvis I har en)",
+    type: "url" as const,
+    autoComplete: "url",
+    placeholder: "dinvirksomhed.dk",
+    required: websiteRequired,
+    error: websiteRequired ? "Skriv adressen på hjemmesiden, fx dinvirksomhed.dk" : "Skriv adressen, fx dinvirksomhed.dk – eller lad feltet stå tomt.",
+  },
+  { id: "name" as const, label: "Dit navn", type: "text" as const, autoComplete: "name", required: true, error: "Skriv dit navn" },
+  { id: "phone" as const, label: "Telefon", type: "tel" as const, autoComplete: "tel", required: true, error: "Skriv et telefonnummer på mindst 8 cifre" },
+  { id: "email" as const, label: "Mail", type: "email" as const, autoComplete: "email", required: true, error: "Skriv en gyldig mailadresse" },
+];
+
+/** Valgmulighederne i "Hvad vil du have rettet?" – id'erne matcher scannerens tjek, så de kan forvælges */
+export const fixOptions = [
+  { value: "speed", label: "Hastighed på mobil" },
+  { value: "tel", label: "Telefonnummer, der kan trykkes på" },
+  { value: "form", label: "Kontaktformular på forsiden" },
+  { value: "seo", label: "Titler og beskrivelser til Google" },
+  { value: "h1", label: "Overskrifter og opbygning" },
+  { value: "https", label: "Sikker forbindelse (HTTPS)" },
+  { value: "mobile", label: "Visning på mobil" },
+  { value: "forslag", label: "Ved ikke – giv mig et forslag" },
+];
+
+const fixForm: Step[] = [
+  {
+    id: "fixes",
+    type: "multi",
+    title: "Hvad vil du have rettet?",
+    hint: "Har du tjekket din side, har vi sat flueben ved det, tjekket fandt. Fravælg det, du ikke vil have med.",
+    options: fixOptions,
+  },
+  {
+    id: "service",
     type: "single",
-    title: "Hvad har du brug for?",
+    title: "Skal vi også stå for hosting og opdateringer?",
+    hint: "Med en serviceaftale får du hver måned en rapport om hastighed, besøg og henvendelser.",
     options: [
-      { value: "ny", label: "En ny hjemmeside" },
-      { value: "forbedring", label: "Forbedring af min nuværende" },
-      { value: "hosting", label: "Hosting og drift" },
-      { value: "service", label: "En service- og supportaftale" },
-      { value: "ved_ikke", label: "Ved ikke endnu" },
+      { value: "ja", label: "Ja, gerne" },
+      { value: "maaske", label: "Måske – fortæl mig mere" },
+      { value: "nej", label: "Nej tak" },
+    ],
+  },
+  sources,
+  {
+    id: "contact",
+    type: "contact",
+    title: "Hvor skal vi sende prisen?",
+    submitLabel: "Få fast pris på rettelserne",
+    senderNote: `${company.shortName} laver prisen og ringer kort for at gennemgå den med dig.`,
+    consentText: "I må ringe til mig om prisen og sende den på mail.",
+    fields: contactFields(true),
+  },
+];
+
+const newForm: Step[] = [
+  {
+    id: "features",
+    type: "multi",
+    title: "Hvad skal den nye hjemmeside kunne?",
+    hint: "Vælg alle, der passer.",
+    options: [
+      { value: "ydelser", label: "Vise vores ydelser" },
+      { value: "henvendelser", label: "Tage imod henvendelser" },
+      { value: "booking", label: "Booking af tider" },
+      { value: "webshop", label: "Webshop" },
+      { value: "blog", label: "Blog eller nyheder" },
     ],
   },
   {
     id: "size",
     type: "single",
-    title: "Hvor stor er hjemmesiden?",
-    hint: "Den nuværende eller den, du skal have.",
-    skipIf: { step: "need", in: ["hosting"] },
+    title: "Hvor mange sider cirka?",
     options: [
       { value: "1-5", label: "1–5 sider" },
       { value: "6-20", label: "6–20 sider" },
       { value: "20+", label: "Over 20 sider" },
-      { value: "webshop", label: "Webshop" },
       { value: "ved_ikke", label: "Ved ikke" },
+    ],
+  },
+  {
+    id: "content",
+    type: "single",
+    title: "Har I tekster, billeder og logo klar?",
+    options: [
+      { value: "ja", label: "Ja, det meste" },
+      { value: "delvist", label: "Delvist" },
+      { value: "nej", label: "Nej, vi skal have hjælp" },
     ],
   },
   {
     id: "timing",
     type: "single",
-    title: "Hvornår skal det være klar?",
+    title: "Hvornår skal den være klar?",
     options: [
       { value: "hurtigt", label: "Hurtigst muligt" },
       { value: "1-3", label: "Inden for 1–3 måneder" },
@@ -56,39 +136,49 @@ const form: Step[] = [
       { value: "ved_ikke", label: "Ved ikke" },
     ],
   },
-  {
-    id: "budget",
-    type: "single",
-    title: "Har du et budget i tankerne?",
-    hint: "Et cirka-tal er fint. Det hjælper os med at foreslå det rigtige.",
-    options: [
-      { value: "u10", label: "Under 10.000 kr." },
-      { value: "10-25", label: "10.000–25.000 kr." },
-      { value: "25-50", label: "25.000–50.000 kr." },
-      { value: "o50", label: "Over 50.000 kr." },
-      { value: "ved_ikke", label: "Ved ikke" },
-    ],
-  },
+  sources,
   {
     id: "contact",
     type: "contact",
     title: "Hvor skal vi sende prisoverslaget?",
-    submitLabel: "Få mit gratis prisoverslag",
+    submitLabel: "Få pris på ny hjemmeside",
     senderNote: `${company.shortName} laver prisoverslaget og ringer kort for at gennemgå det med dig.`,
     consentText: "I må ringe til mig om prisoverslaget og sende det på mail.",
-    fields: [
-      { id: "website", label: "Nuværende hjemmeside (hvis du har en)", type: "url", autoComplete: "url", placeholder: "dinvirksomhed.dk", required: false, error: "Skriv adressen på hjemmesiden, fx dinvirksomhed.dk – eller lad feltet stå tomt." },
-      { id: "name", label: "Dit navn", type: "text", autoComplete: "name", required: true, error: "Skriv dit navn" },
-      { id: "phone", label: "Telefon", type: "tel", autoComplete: "tel", required: true, error: "Skriv et telefonnummer på mindst 8 cifre" },
-      { id: "email", label: "Mail", type: "email", autoComplete: "email", required: true, error: "Skriv en gyldig mailadresse" },
-    ],
+    fields: contactFields(false),
   },
 ];
+
+/** To veje gennem siden. Rækkefølgen her bestemmer kolonnerne i arket. */
+export const flows = {
+  fix: { key: "fix", label: "Ret min hjemmeside", steps: fixForm },
+  ny: { key: "ny", label: "Ny hjemmeside", steps: newForm },
+} as const;
+export type FlowKey = keyof typeof flows;
+
+/** Alle spørgsmåls-id'er på tværs af vejene, i fast rækkefølge til arket */
+export const answerColumns = [
+  { id: "fixes", label: "Rettelser" },
+  { id: "service", label: "Serviceaftale" },
+  { id: "features", label: "Funktioner" },
+  { id: "size", label: "Størrelse" },
+  { id: "content", label: "Indhold klar" },
+  { id: "timing", label: "Tidsplan" },
+  { id: "sources", label: "Kundekilder" },
+];
+
+/** Hvor stort er potentialet for mersalg af marketing ud fra svarene? */
+export function marketingPotential(answers: Record<string, string | string[] | undefined>) {
+  const src = (answers.sources as string[] | undefined) ?? [];
+  if (!src.length) return "Ukendt";
+  if (src.includes("ved_ikke") || src.includes("egne_annoncer")) return "Højt";
+  if (src.length === 1 && src[0] === "anbefalinger") return "Højt – markedsfører sig ikke i dag";
+  return "Middel";
+}
 
 export const headlines = {
   default: {
     title: "Hvordan klarer din hjemmeside sig?",
-    lead: "Få et gratis tjek af hastighed, mobil og Google på 30 sekunder, og et prisoverslag på det, der bør laves.",
+    lead: "Få et gratis tjek af hastighed, mobil og Google på 30 sekunder og en fast pris på at få det rettet.",
   },
 } as const;
 
@@ -114,12 +204,12 @@ export const platform = {
   leadNoun: "hjemmesidetjek",
   thanksTitle: "Tak! Vi går i gang med dit prisoverslag.",
 
-  trust: ["Gratis", "Svar på 30 sekunder", "Prisoverslag uden binding", `Opkald inden for ${responseTime}`],
+  trust: ["Gratis", "Svar på 30 sekunder", "Fast pris uden binding", `Opkald inden for ${responseTime}`],
 
   process: [
     { title: "Tjek din hjemmeside", text: "Skriv adressen. På cirka 30 sekunder får du en score for hastighed, mobil, Google og teknik." },
-    { title: "Fortæl hvad du har brug for", text: "Ny hjemmeside, forbedringer, hosting eller service. Fem korte spørgsmål, så rammer prisoverslaget rigtigt." },
-    { title: "Få dit prisoverslag", text: `Inden for ${responseTime} får du et prisoverslag, og vi ringer kort og gennemgår det med dig. Helt uforpligtende.` },
+    { title: "Vælg, hvad der skal rettes", text: "Vi har sat flueben ved det, tjekket fandt. Du vælger selv, hvad der skal med. Skal du hellere have en ny side, kan du også få pris på det." },
+    { title: "Få en fast pris", text: `Inden for ${responseTime} får du prisen på mail, og vi ringer kort og gennemgår den med dig. Helt uforpligtende.` },
   ],
 
   areas: [
@@ -149,13 +239,15 @@ export const platform = {
     { q: "Er tjekket virkelig gratis?", a: "Ja. Både scoren og prisoverslaget er gratis, og du forpligter dig ikke til noget." },
     { q: "Hvordan virker tjekket?", a: "Vi bruger Googles egne målinger af hastighed, SEO, tilgængelighed og teknik og kigger desuden selv på siden, fx om telefonnummeret kan trykkes på. Scoren er den samme, som Google måler." },
     { q: "Hvem giver prisoverslaget?", a: `${company.name}, CVR ${company.cvr}, ${company.street}, ${company.zip} ${company.city}. Vi laver selv hjemmesider, optimering, hosting og serviceaftaler, og det er os, der giver prisen. Vi sammenligner ikke tilbud fra andre.` },
-    { q: "Hvad hvis jeg ikke har en hjemmeside endnu?", a: "Så springer du tjekket over og udfylder bare formularen. Du får et prisoverslag på en ny hjemmeside." },
+    { q: "Hvad hvis jeg ikke har en hjemmeside endnu?", a: "Så klikker du på \"Få pris på en ny hjemmeside\" og svarer på et par spørgsmål. Du får et prisoverslag på en ny side." },
+    { q: "Hvad koster det at få rettet fejlene?", a: "Det afhænger af, hvad der skal laves og hvordan siden er bygget. Du får en fast pris, før vi går i gang, så der kommer ingen overraskelser." },
     { q: "Hvorfor er min score lav?", a: "Googles mobilmåling er streng og måler på en langsom telefon. Selv gode sider kan ligge under 70. Det vigtigste er, hvad der trækker ned, og det gennemgår vi i prisoverslaget." },
     { q: "Hvornår hører jeg fra jer?", a: `Inden for ${responseTime}. Vi ringer fra ${company.phone}. Du kan også selv booke et tidspunkt, når du har sendt formularen.` },
     { q: "Hvordan tjener I penge på tjenesten?", a: `Tjekket er gratis, fordi nogle bagefter vælger at få ${company.shortName} til at lave arbejdet. Det er ikke en betingelse.` },
   ],
 
-  form,
+  /** Standardvejen bruges af /tjek og som udgangspunkt */
+  form: fixForm,
 };
 
 export type Platform = typeof platform;

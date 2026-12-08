@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { Resend } from "resend";
-import { platform } from "@/lib/platform";
+import { answerColumns, flows, marketingPotential, platform } from "@/lib/platform";
+import type { Step } from "@/lib/form-schema";
 import { labelFor, validators, type Answers } from "@/lib/form-schema";
 import { appendRow, sheetsConfigured } from "@/lib/sheets";
 
@@ -50,10 +51,14 @@ export async function POST(req: Request) {
   // Spam: udfyldt honeypot eller urealistisk hurtig udfyldning. Svar "ok", så bots ikke lærer noget.
   if (str(body.hp) || Number(body.elapsedMs) < 3000) return NextResponse.json({ ok: true });
 
+  // Hvilken vej kom leadet ad? Svarene valideres mod netop det skema
+  const flowKey = body.flow === "ny" ? "ny" : "fix";
+  const steps = flows[flowKey].steps as unknown as Step[];
+
   // Svar: kun kendte trin og kendte værdier
   const rawAnswers = (body.answers ?? {}) as Record<string, unknown>;
   const answers: Answers = {};
-  for (const step of platform.form) {
+  for (const step of steps) {
     if (step.type === "contact") continue;
     const allowed = new Set(step.options.map((o) => o.value));
     const v = rawAnswers[step.id];
@@ -68,7 +73,7 @@ export async function POST(req: Request) {
     phone: str(rawContact.phone, 40),
     email: str(rawContact.email, 200).toLowerCase(),
   };
-  const websiteStep = platform.form.find((x) => x.type === "contact");
+  const websiteStep = steps.find((x) => x.type === "contact");
   const websiteRequired = websiteStep?.type === "contact" && websiteStep.fields.some((f) => f.id === "website" && f.required);
   const websiteOk = contact.website ? validators.website(contact.website) : !websiteRequired;
   const valid =
@@ -81,11 +86,12 @@ export async function POST(req: Request) {
   for (const k of ATTR_KEYS) attr[k] = str(rawAttr[k], 300);
 
   const variant = str(body.variant, 40) || "default";
-  const label = (id: string) => labelFor(platform.form, id, answers[id]) || "–";
+  const label = (id: string) => labelFor(steps, id, answers[id]) || "–";
+  const potential = marketingPotential(answers);
   const time = new Date().toLocaleString("da-DK", { timeZone: "Europe/Copenhagen" });
 
   // Svarene bygges ud fra platformens skema, så samme kode virker for alle tjek-platforme
-  const answerRows: [string, string][] = platform.form
+  const answerRows: [string, string][] = steps
     .filter((x) => x.type !== "contact")
     .map((x) => [x.title.replace(/\?$/, ""), label(x.id)]);
 
@@ -104,6 +110,8 @@ export async function POST(req: Request) {
     .map(([k, l]) => [l, String(rawExtra[k]).slice(0, 300)]);
 
   const rows: [string, string][] = [
+    ["Vej", flows[flowKey].label],
+    ["Marketingpotentiale", potential],
     ["Hjemmeside", contact.website || "–"],
     ["Navn", contact.name],
     ["Telefon", contact.phone],
@@ -124,7 +132,9 @@ export async function POST(req: Request) {
       await appendRow(
         [
           time, platform.key, variant, contact.website, contact.name, contact.phone, contact.email,
-          ...answerRows.map(([, v]) => v),
+          flows[flowKey].label,
+          ...answerColumns.map((c) => (answers[c.id] !== undefined ? label(c.id) : "")),
+          potential,
           ...Object.keys(EXTRA_LABELS).map((k) => String(rawExtra[k] ?? "")),
           attr.utm_source, attr.utm_medium, attr.utm_campaign, attr.utm_content, attr.utm_term,
           attr.gclid, attr.fbclid, attr.landing_page, attr.referrer, "Ny", "", "",
@@ -153,7 +163,7 @@ export async function POST(req: Request) {
       from,
       to,
       replyTo: contact.email,
-      subject: `Nyt ${platform.leadNoun}: ${contact.website || contact.name} (${label("budget")})`,
+      subject: `${flowKey === "ny" ? "Ny hjemmeside" : "Ret hjemmeside"}: ${contact.website || contact.name} (marketing: ${potential.split(" ")[0]})`,
       html: `<h2 style="font-family:sans-serif">Nyt ${platform.leadNoun}</h2><table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif">${rows
         .map(([k, v]) => `<tr><td style="color:#566866;vertical-align:top">${esc(k)}</td><td>${esc(v)}</td></tr>`)
         .join("")}</table><p style="font-family:sans-serif">Ring inden for ${platform.responseTime}.</p>`,
@@ -173,12 +183,12 @@ export async function POST(req: Request) {
         from,
         to: contact.email,
         replyTo: to,
-        subject: "Vi går i gang med dit prisoverslag",
+        subject: flowKey === "ny" ? "Vi går i gang med dit prisoverslag" : "Vi går i gang med prisen på dine rettelser",
         text: `Hej ${first}
 
-Tak for din henvendelse. Vi går i gang med dit prisoverslag${contact.website ? ` og kigger på ${contact.website}` : ""}.
+Tak for din henvendelse. ${flowKey === "ny" ? "Vi går i gang med dit prisoverslag på en ny hjemmeside" : `Vi går i gang med en fast pris på at rette ${contact.website || "din hjemmeside"}`}.
 
-Inden for ${platform.responseTime} får du prisoverslaget på mail, og vi ringer fra ${c.phone} og gennemgår det kort med dig. Det er gratis og uforpligtende.
+Inden for ${platform.responseTime} får du prisen på mail, og vi ringer fra ${c.phone} og gennemgår den kort med dig. Det er gratis og uforpligtende.
 ${platform.bookingUrl ? `\nVil du selv vælge et tidspunkt, kan du booke her: ${platform.bookingUrl}\n` : ""}
 Har du spørgsmål i mellemtiden, kan du bare svare på denne mail.
 

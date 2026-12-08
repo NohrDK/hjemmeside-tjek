@@ -24,6 +24,10 @@ type Props = {
   prefill?: Record<string, string>;
   /** Ekstra data, der sendes med henvendelsen, fx scannerens resultat */
   extra?: Record<string, unknown>;
+  /** Forvalgte svar, fx rettelser fundet af scanneren */
+  initialAnswers?: Answers;
+  /** Hvilken vej gennem siden (fx "fix" eller "ny"), sendes med henvendelsen */
+  flow?: string;
 };
 
 type Contact = Record<string, string>;
@@ -37,9 +41,11 @@ export default function FormEngine({
   fallbackEmail,
   prefill,
   extra,
+  initialAnswers,
+  flow,
 }: Props) {
   const router = useRouter();
-  const [answers, setAnswers] = useState<Answers>({});
+  const [answers, setAnswers] = useState<Answers>(initialAnswers ?? {});
   const [contact, setContact] = useState<Contact>(prefill ?? {});
   const [consent, setConsent] = useState(false);
   const [hp, setHp] = useState("");
@@ -126,6 +132,7 @@ export default function FormEngine({
           pageUrl: location.origin + location.pathname,
           attribution: readAttribution(),
           extra,
+          flow,
         }),
       });
       if (!res.ok) {

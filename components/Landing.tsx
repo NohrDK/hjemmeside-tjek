@@ -1,7 +1,7 @@
 import ScannerFlow from "./ScannerFlow";
 import StickyCta from "./StickyCta";
 import StartButton from "./StartButton";
-import { headlines, platform } from "@/lib/platform";
+import { flows, headlines, platform } from "@/lib/platform";
 
 export default function Landing() {
   const h = headlines.default;
@@ -13,7 +13,7 @@ export default function Landing() {
         title={h.title}
         lead={h.lead}
         trust={p.trust}
-        steps={p.form}
+        flows={flows}
         platformKey={p.key}
         fallbackEmail={p.company.email}
         sender={p.sender}

@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import FormEngine from "./form/FormEngine";
 import type { ScanResult } from "@/app/api/scan/route";
-import type { Step } from "@/lib/form-schema";
+import type { Answers, Step } from "@/lib/form-schema";
 import { trackEvent } from "@/lib/tracking";
 
+type Flow = { key: string; label: string; steps: readonly Step[] | Step[] };
 type Props = {
   title: string;
   lead: string;
   trust: string[];
-  steps: Step[];
+  flows: { fix: Flow; ny: Flow };
   platformKey: string;
   fallbackEmail: string;
   sender: string;
@@ -41,7 +42,19 @@ function Gauge({ label, score }: { label: string; score: number }) {
   );
 }
 
-export default function ScannerFlow({ title, lead, trust, steps, platformKey, fallbackEmail, sender }: Props) {
+/** Oversæt scannerens fund til forvalgte rettelser i formularen */
+function fixesFromScan(r: ScanResult | null): string[] {
+  if (!r) return [];
+  const out = new Set<string>();
+  if (r.scores && r.scores.performance < 70) out.add("speed");
+  if (r.scores && r.scores.seo < 80) out.add("seo");
+  const map: Record<string, string> = { https: "https", tel: "tel", form: "form", title: "seo", desc: "seo", h1: "h1", viewport: "mobile" };
+  for (const c of r.checks) if (!c.ok && map[c.id]) out.add(map[c.id]);
+  return [...out];
+}
+
+export default function ScannerFlow({ title, lead, trust, flows, platformKey, fallbackEmail, sender }: Props) {
+  const [flow, setFlow] = useState<"fix" | "ny">("fix");
   const [url, setUrl] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [error, setError] = useState("");
@@ -80,7 +93,9 @@ export default function ScannerFlow({ title, lead, trust, steps, platformKey, fa
     }
   }
 
-  function toForm() {
+  function toForm(next: "fix" | "ny" = "fix") {
+    setFlow(next);
+    trackEvent("flow_select", { platform: platformKey, flow: next });
     document.getElementById("start")?.scrollIntoView({ behavior: "smooth", block: "start" });
     setTimeout(() => document.querySelector<HTMLElement>("#start .engine__title")?.focus({ preventScroll: true }), 500);
   }
@@ -131,12 +146,12 @@ export default function ScannerFlow({ title, lead, trust, steps, platformKey, fa
                   {error}
                 </p>
               )}
-              <p className="scanform__alt">
-                Ingen hjemmeside endnu?{" "}
-                <button type="button" className="linklike" onClick={toForm}>
-                  Få et prisoverslag på en ny
+              <div className="scanform__alt">
+                <span>Skal du have en helt ny hjemmeside?</span>
+                <button type="button" className="btn btn--ghost btn--small" onClick={() => toForm("ny")}>
+                  Få pris på en ny →
                 </button>
-              </p>
+              </div>
             </form>
             <ul className="trust" aria-label="Det får du">
               {trust.map((t) => (
@@ -199,8 +214,8 @@ export default function ScannerFlow({ title, lead, trust, steps, platformKey, fa
                     ))}
                   </ul>
                 )}
-                <button type="button" className="btn btn--light btn--wide" onClick={toForm}>
-                  Få et prisoverslag på det, der bør laves
+                <button type="button" className="btn btn--light btn--wide" onClick={() => toForm("fix")}>
+                  Få fast pris på at få det rettet
                 </button>
               </div>
             )}
@@ -228,22 +243,36 @@ export default function ScannerFlow({ title, lead, trust, steps, platformKey, fa
       <section className="section section--tint formsection" aria-labelledby="prisoverslag">
         <div className="wrap formsection__inner">
           <div>
+            <div className="flowswitch" role="tablist" aria-label="Vælg hvad du vil have pris på">
+              <button type="button" role="tab" aria-selected={flow === "fix"} className={flow === "fix" ? "is-on" : ""} onClick={() => setFlow("fix")}>
+                Ret min hjemmeside
+              </button>
+              <button type="button" role="tab" aria-selected={flow === "ny"} className={flow === "ny" ? "is-on" : ""} onClick={() => setFlow("ny")}>
+                Ny hjemmeside
+              </button>
+            </div>
             <h2 id="prisoverslag" className="h2">
-              Få et gratis prisoverslag
+              {flow === "fix" ? "Få fast pris på at få det rettet" : "Få pris på en ny hjemmeside"}
             </h2>
             <p className="intro">
-              {result
-                ? `Vi har ${host} med. Svar på et par korte spørgsmål, så får du et prisoverslag inden for 2 hverdage.`
-                : "Svar på et par korte spørgsmål, så får du et prisoverslag inden for 2 hverdage. Helt uforpligtende."}
+              {flow === "fix"
+                ? result
+                  ? `Vi har sat flueben ved det, tjekket fandt på ${host}. Vælg, hvad der skal med, så får du en fast pris inden for 2 hverdage.`
+                  : "Vælg, hvad der skal rettes, så får du en fast pris inden for 2 hverdage. Tjek gerne din side først, så sætter vi flueben for dig."
+                : "Svar på et par korte spørgsmål om den nye side, så får du et prisoverslag inden for 2 hverdage. Helt uforpligtende."}
             </p>
           </div>
           <div className="hero__form" id="start">
             <FormEngine
-              key={result?.url ?? "none"}
+              key={`${flow}-${result?.url ?? "none"}`}
               platformKey={platformKey}
-              steps={steps}
+              steps={flows[flow].steps as Step[]}
+              flow={flow}
+              variant={flow}
+              successHref={`/tak?vej=${flow}`}
               fallbackEmail={fallbackEmail}
               prefill={result ? { website: host } : undefined}
+              initialAnswers={flow === "fix" && result ? ({ fixes: fixesFromScan(result) } as Answers) : undefined}
               extra={scanSummary}
             />
             <p className="sender">{sender}</p>

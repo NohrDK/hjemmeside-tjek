@@ -15,7 +15,7 @@ export default function CheckPage() {
         <h1 className="h1">Få et gratis prisoverslag</h1>
         <p className="intro">Fem korte spørgsmål. Det tager omkring 2 minutter.</p>
         <div id="start" className="hero__form">
-          <FormEngine platformKey={platform.key} steps={platform.form} variant="tjek-side" fallbackEmail={platform.company.email} />
+          <FormEngine platformKey={platform.key} steps={platform.form} flow="fix" variant="tjek-side" successHref="/tak?vej=fix" fallbackEmail={platform.company.email} />
           <p className="sender">{platform.sender}</p>
         </div>
       </div>

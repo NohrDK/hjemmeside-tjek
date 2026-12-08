@@ -32,7 +32,7 @@ export async function appendRow(values: (string | number)[], tab = process.env.G
 /** Kolonnerækkefølge. Læg disse som overskrifter i række 1 i arket (fanen i GOOGLE_SHEET_TAB). */
 export const SHEET_COLUMNS = [
   "Tidspunkt", "Platform", "Variant", "Hjemmeside", "Navn", "Telefon", "Mail",
-  "Behov", "Størrelse", "Tidsplan", "Budget",
+  "Vej", "Rettelser", "Serviceaftale", "Funktioner", "Størrelse", "Indhold klar", "Tidsplan", "Kundekilder", "Marketingpotentiale",
   "Tjekket side", "Hastighed på mobil", "Google (SEO)", "Tilgængelighed", "Teknik", "Fundne problemer",
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid",
   "Landingsside", "Henviser", "Status", "Møde booket", "Kunde", "Marketing-samtykke",

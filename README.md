@@ -8,9 +8,9 @@ Søsterside til Marketingtjekket – samme formularmotor, mails, ark og sporing.
 
 | Sti | Indhold |
 | --- | --- |
-| `/` | Scanner øverst, resultat, formular til prisoverslag, forløb, ydelser, FAQ |
+| `/` | Scanner øverst, to veje: "Ret min hjemmeside" (rettelser forvalgt fra scanningen) og "Ny hjemmeside", forløb, ydelser, FAQ |
 | `/tjek` | Formularen alene (fx til annoncer uden scanner) |
-| `/tak` | Kvittering, telefonnummer og Calendly |
+| `/tak?vej=fix\|ny` | Kvittering, Calendly og krydssalg (Marketingtjekket eller lanceringskampagne) |
 | `/spoergsmaal`, `/privatlivspolitik`, `/cookiepolitik` | Øvrige sider |
 | `/api/scan?url=` | Kører Google PageSpeed Insights (mobil) og egne tjek af HTML'en |
 | `/api/lead` | Modtager formularen med scannerens resultat, gemmer i Sheets og sender mails |
