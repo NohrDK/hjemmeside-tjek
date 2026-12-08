@@ -194,7 +194,7 @@ function psiFindings(psi: Psi) {
   if (lcp?.numericValue != null) metrics.push({ id: "lcp", label: "Hele indholdet vises", value: sec(lcp.numericValue), status: fromScore(lcp.score) });
   if (si?.numericValue != null) metrics.push({ id: "si", label: "Siden ser færdig ud", value: sec(si.numericValue), status: fromScore(si.score) });
   if (tbt?.numericValue != null) metrics.push({ id: "tbt", label: "Låst under indlæsning", value: `${Math.round(tbt.numericValue).toLocaleString("da-DK")} ms`, status: fromScore(tbt.score) });
-  if (cls?.numericValue != null) metrics.push({ id: "cls", label: "Indhold der hopper", value: cls.numericValue.toLocaleString("da-DK", { maximumFractionDigits: 2 }), status: fromScore(cls.score) });
+  if (cls?.numericValue != null) metrics.push({ id: "cls", label: "Indhold der hopper", value: cls.numericValue.toLocaleString("da-DK", { maximumFractionDigits: 2, minimumFractionDigits: 2 }), status: fromScore(cls.score) });
   if (weight?.numericValue != null) metrics.push({ id: "weight", label: "Sidens vægt", value: mb(weight.numericValue), status: weight.numericValue > 4_000_000 ? "bad" : weight.numericValue > 2_000_000 ? "warn" : "ok" });
   if (requests) metrics.push({ id: "requests", label: "Antal filer", value: String(requests), status: requests > 150 ? "bad" : requests > 80 ? "warn" : "ok" });
 
@@ -222,7 +222,7 @@ function psiFindings(psi: Psi) {
     out.push({
       id: "cls", group: "speed", status: st, fix: "speed",
       title: st === "ok" ? "Indholdet står stille, mens siden indlæses" : "Indholdet hopper rundt, mens siden indlæses",
-      info: `Google måler ${cls.numericValue.toLocaleString("da-DK", { maximumFractionDigits: 2 })}. Under 0,1 er godt.`,
+      info: `Google måler ${cls.numericValue.toLocaleString("da-DK", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}. Under 0,10 er godt.`,
       why: st === "ok" ? undefined : "Når tekst og knapper flytter sig, trykker folk forkert. Det virker uprofessionelt.",
     });
   }
@@ -231,7 +231,11 @@ function psiFindings(psi: Psi) {
   for (const t of speedThemes) {
     const list = t.audits.map((id) => a[id]).filter(relevant);
     if (!list.length) continue;
-    const st = worst(list.map((x) => fromScore(x.score)));
+    let st = worst(list.map((x) => fromScore(x.score)));
+    const totalBytes = weight?.numericValue ?? 0;
+    // En meget tung side er næsten altid billeder, også selvom Google kun giver en mild vurdering
+    if (t.id === "images" && totalBytes > 4_000_000) st = "bad";
+    else if (t.id === "images" && totalBytes > 2_500_000 && st === "ok") st = "warn";
     const save = Math.max(0, ...list.map(savingsMs));
     const bytes = Math.max(0, ...list.map((x) => x.details?.overallSavingsBytes ?? 0));
     let info = st === "ok" ? "Ingen problemer fundet." : "";
@@ -245,8 +249,18 @@ function psiFindings(psi: Psi) {
           .slice(0, 3);
         if (ents.length) parts.push(`Fx ${ents.join(", ")}.`);
       }
+      if (t.id === "images" && totalBytes > 2_500_000) parts.push(`Siden vejer ${mb(totalBytes)} i alt. Under 2 MB er godt.`);
       if (bytes > 50_000) parts.push(`${mb(bytes)} kan spares.`);
-      info = parts.join(" ") || "Google peger på forbedringer her.";
+      if (t.id === "cpu" && a["bootup-time"]?.numericValue) parts.push(`Telefonen bruger ${sec(a["bootup-time"].numericValue)} på at køre sidens kode.`);
+      if (t.id === "cache") {
+        const n = (a["uses-long-cache-ttl"] ?? a["cache-insight"])?.details?.items?.length;
+        if (n) parts.push(`${n} filer må ikke gemmes i browseren.`);
+      }
+      if (!parts.length) {
+        const n = Math.max(0, ...list.map((x) => x.details?.items?.length ?? 0));
+        if (n) parts.push(`Google fandt ${n} ${n === 1 ? "fil" : "filer"}, der giver problemer.`);
+      }
+      info = parts.join(" ") || "Google anbefaler at rette det.";
     }
     out.push({
       id: `speed-${t.id}`, group: "speed", status: st, fix: "speed",
@@ -279,7 +293,7 @@ function psiFindings(psi: Psi) {
     out.push({
       id: u.id, group: u.group, status: st, fix: u.fix,
       title: st === "ok" ? u.ok : u.bad,
-      info: st === "ok" ? "Ingen problemer fundet." : n ? `Vi fandt ${n} ${n === 1 ? "sted" : "steder"} på forsiden.` : "Google peger på problemer her.",
+      info: st === "ok" ? "Ingen problemer fundet." : u.id === "errors-in-console" ? (n ? `Browseren melder ${n} ${n === 1 ? "fejl" : "fejl"}, når forsiden indlæses.` : "Browseren melder fejl, når forsiden indlæses.") : n ? `Vi fandt ${n} ${n === 1 ? "sted" : "steder"} på forsiden.` : "Google anbefaler at rette det.",
       why: st === "ok" ? undefined : u.why,
     });
   }
