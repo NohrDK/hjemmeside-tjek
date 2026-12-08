@@ -213,7 +213,7 @@ export const platform = {
   company,
   responseTime,
   /** Meta-datasæt for hjemmeside-tjekket.dk. Tom = ingen pixel, før der er oprettet et datasæt. */
-  metaPixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID || "",
+  metaPixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID || "1184252980792517",
   bookingUrl: process.env.NEXT_PUBLIC_BOOKING_URL || "https://calendly.com/olivernohr/marketing-tjek",
   sender: `Hjemmeside-tjekket er udviklet og drevet af ${company.shortName}.`,
   /** Mailemne og overskrifter brugt i lead-mails og tak-side */
