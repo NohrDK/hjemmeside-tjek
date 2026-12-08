@@ -28,6 +28,8 @@ type Props = {
   initialAnswers?: Answers;
   /** Hvilken vej gennem siden (fx "fix" eller "ny"), sendes med henvendelsen */
   flow?: string;
+  /** Kontaktoplysningerne er allerede givet (fx ved den fulde rapport) – vis dem som en kort opsummering */
+  knownContact?: boolean;
   /** Bliv på siden efter afsendelse i stedet for at gå til takkesiden */
   onSuccess?: (contact: Record<string, string>) => void;
 };
@@ -46,12 +48,14 @@ export default function FormEngine({
   initialAnswers,
   flow,
   onSuccess,
+  knownContact = false,
 }: Props) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Answers>(initialAnswers ?? {});
   const [contact, setContact] = useState<Contact>(prefill ?? {});
   const [consent, setConsent] = useState(false);
   const [hp, setHp] = useState("");
+  const [editing, setEditing] = useState(!knownContact);
   const [index, setIndex] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
@@ -108,6 +112,7 @@ export default function FormEngine({
     }
     if (!consent) e.consent = "Sæt flueben, så vi må kontakte dig om tjekket";
     setErrors(e);
+    if (Object.keys(e).some((k) => k !== "consent")) setEditing(true);
     if (Object.keys(e).length) {
       document.getElementById(`f-${Object.keys(e)[0]}`)?.focus();
       return;
@@ -187,7 +192,7 @@ export default function FormEngine({
       <fieldset className="engine__step" key={step.id} aria-describedby={errId(step.id)}>
         <legend className="engine__legend">
           <h2 className="engine__title" ref={titleRef} tabIndex={-1}>
-            {step.title}
+            {step.type === "contact" && !editing ? "Skal vi sende prisen hertil?" : step.title}
           </h2>
         </legend>
         {step.hint && <p className="engine__hint">{step.hint}</p>}
@@ -234,7 +239,28 @@ export default function FormEngine({
 
         {step.type === "contact" && (
           <div className="engine__fields">
-            {step.fields.map((f) => (
+            {!editing && step.fields.every((f) => !f.required || validators[f.id](contact[f.id] ?? "")) ? (
+              <div className="known">
+                <p className="known__label">Dine oplysninger</p>
+                <p className="known__data">
+                  <strong>{contact.name}</strong>
+                  <br />
+                  {contact.email}
+                  <br />
+                  {contact.phone}
+                  {contact.website && (
+                    <>
+                      <br />
+                      {contact.website}
+                    </>
+                  )}
+                </p>
+                <button type="button" className="known__edit" onClick={() => setEditing(true)}>
+                  Ret oplysninger
+                </button>
+              </div>
+            ) : (
+              step.fields.map((f) => (
               <div className="field" key={f.id}>
                 <label htmlFor={`f-${f.id}`}>{f.label}</label>
                 <input
@@ -254,7 +280,8 @@ export default function FormEngine({
                   </p>
                 )}
               </div>
-            ))}
+            ))
+            )}
             <div className="field">
               <label className="check">
                 <input

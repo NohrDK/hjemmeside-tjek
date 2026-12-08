@@ -61,6 +61,8 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
   const [loadStep, setLoadStep] = useState(0);
   const resultRef = useRef<HTMLDivElement>(null);
   const [sentTo, setSentTo] = useState("");
+  /** Kontaktoplysninger fra den fulde rapport, så prisformularen ikke spørger igen */
+  const [known, setKnown] = useState<Record<string, string> | null>(null);
   const tsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -290,6 +292,7 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
               extra={{ ...scanSummary, scan_report: signedReport, scan_sig: result.sig }}
               onSuccess={(c) => {
                 setSentTo(c.email || "din mail");
+                setKnown({ name: c.name || "", phone: c.phone || "", email: c.email || "", website: c.website || host });
                 trackEvent("report_unlocked", { platform: platformKey });
                 requestAnimationFrame(() => document.getElementById("rapport")?.scrollIntoView({ behavior: "smooth", block: "start" }));
               }}
@@ -317,7 +320,9 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
             </h2>
             <p className="intro">
               {flow === "fix"
-                ? result
+                ? known
+                  ? `Vi har sat flueben ved det, tjekket fandt, og dine oplysninger er udfyldt. Vælg, hvad der skal med, så får du en fast pris inden for 2 hverdage.`
+                  : result
                   ? `Vi har sat flueben ved det, tjekket fandt på ${host}. Vælg, hvad der skal med, så får du en fast pris inden for 2 hverdage.`
                   : "Vælg, hvad der skal rettes, så får du en fast pris inden for 2 hverdage. Tjek gerne din side først, så sætter vi flueben for dig."
                 : "Svar på et par korte spørgsmål om den nye side, så får du et prisoverslag inden for 2 hverdage. Helt uforpligtende."}
@@ -325,16 +330,17 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
           </div>
           <div className="hero__form" id="start">
             <FormEngine
-              key={`${flow}-${result?.url ?? "none"}`}
+              key={`${flow}-${result?.url ?? "none"}-${known ? "kendt" : "ny"}`}
               platformKey={platformKey}
               steps={flows[flow].steps as Step[]}
               flow={flow}
               variant={flow}
               successHref={`/tak?vej=${flow}`}
               fallbackEmail={fallbackEmail}
-              prefill={result ? { website: host } : undefined}
+              prefill={known ?? (result ? { website: host } : undefined)}
+              knownContact={!!known}
               initialAnswers={flow === "fix" && result ? ({ fixes: fixesFromScan(result) } as Answers) : undefined}
-              extra={scanSummary}
+              extra={known ? { ...scanSummary, scan_rapport: "Ja – har hentet den fulde rapport" } : scanSummary}
             />
             <p className="sender">{sender}</p>
           </div>

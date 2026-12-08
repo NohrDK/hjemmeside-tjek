@@ -129,6 +129,7 @@ export async function POST(req: Request) {
     scan_best_practices: "Teknik",
     scan_problems: "Fundne problemer",
     scan_facts: "Om siden",
+    scan_rapport: "Fuld rapport",
   };
   const extraRows: [string, string][] = Object.entries(EXTRA_LABELS)
     .filter(([k]) => rawExtra[k] !== undefined && rawExtra[k] !== "")
