@@ -27,8 +27,8 @@ export default function CookiePage() {
         <div className="wrap prose">
           <p>
             En cookie er en lille tekstfil, som gemmes i din browser. Vi bruger én nødvendig cookie, der husker
-            dit valg. Marketingcookies fra Meta og LinkedIn sættes kun, hvis du klikker &quot;Accepter
-            alle&quot;. Vores besøgsstatistik (Vercel Analytics) bruger ikke cookies og gemmer ikke oplysninger,
+            dit valg. Meta Pixel og Metas cookies bruges for alle besøgende til at måle og målrette vores
+            annoncer. Cookies fra LinkedIn sættes kun, hvis du klikker &quot;Accepter alle&quot;. Vores besøgsstatistik (Vercel Analytics) bruger ikke cookies og gemmer ikke oplysninger,
             der kan identificere dig.
           </p>
           <div className="tablewrap">

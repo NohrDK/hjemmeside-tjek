@@ -147,7 +147,7 @@ export async function POST(req: Request) {
     ["Variant", variant],
     ["Kilde", [attr.utm_source, attr.utm_medium, attr.utm_campaign].filter(Boolean).join(" / ") || (attr.gclid ? "Google Ads" : attr.fbclid ? "Meta" : "–")],
     ["Annonce", attr.utm_content || "–"],
-    ["Marketing-cookies", !platform.metaPixelId ? "Ingen Meta-pixel opsat endnu" : body.marketingConsent === true ? "Ja – sendt til Meta med fuld matchning" : "Nej – sendt til Meta uden cookies"],
+    ["Marketing-cookies", !platform.metaPixelId ? "Ingen Meta-pixel opsat endnu" : body.marketingConsent === true ? "Accepterede alle – sendt til Meta" : "Valgte kun nødvendige – sendt til Meta med pixel-id"],
     ["Landingsside", attr.landing_page || "–"],
   ];
 
@@ -275,7 +275,9 @@ ${footer}`,
             country: [sha("dk")],
             client_ip_address: ip,
             client_user_agent: req.headers.get("user-agent") || undefined,
-            ...(consented ? { fbp: str(body.fbp, 200) || undefined, fbc: str(body.fbc, 300) || undefined } : {}),
+            // Pixlen kører for alle, så fbp/fbc sendes med, når de findes – det giver bedre matchning i Meta
+            fbp: str(body.fbp, 200) || undefined,
+            fbc: str(body.fbc, 300) || undefined,
           },
         },
       ],

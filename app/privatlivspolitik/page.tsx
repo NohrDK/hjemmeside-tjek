@@ -48,12 +48,14 @@ export default function PrivacyPage() {
               telefonnummer og dit fornavn samt din IP-adresse og browsertype til Meta, så vi kan måle, hvilke
               annoncer der giver henvendelser, og vise annoncerne til relevante virksomheder. Det sker ud fra vores
               legitime interesse i at måle og forbedre vores markedsføring (artikel 6, stk. 1, litra f), også hvis
-              du ikke har accepteret marketingcookies. Cookies fra Meta bruges kun med dit samtykke. Du kan til
-              enhver tid gøre indsigelse ved at skrive til os, og så sender vi ikke flere oplysninger om dig.
+              du ikke har accepteret marketingcookies. Du kan til enhver tid gøre indsigelse ved at skrive til os,
+              og så sender vi ikke flere oplysninger om dig.
             </li>
             <li>
-              Cookies fra Meta og LinkedIn på hjemmesiden bruges kun, hvis du har givet samtykke i cookiebanneret
-              (artikel 6, stk. 1, litra a). Se <a href="/cookiepolitik">cookiepolitikken</a>.
+              Hjemmesiden bruger Meta Pixel for alle besøgende til at måle og målrette vores annoncer på Facebook og
+              Instagram ud fra vores legitime interesse i at måle vores markedsføring (artikel 6, stk. 1, litra f).
+              Cookies fra LinkedIn bruges kun, hvis du har givet samtykke i cookiebanneret (artikel 6, stk. 1,
+              litra a). Se <a href="/cookiepolitik">cookiepolitikken</a>.
             </li>
           </ul>
 

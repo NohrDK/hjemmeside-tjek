@@ -27,20 +27,22 @@ export function trackEvent(name: string, params: Params = {}) {
   try {
     (window.dataLayer ||= []).push({ event: name, ...params });
   } catch {}
-  if (hasMarketingConsent() && name !== "generate_lead") {
+  // Meta-pixlen kører for alle besøgende, så hændelser sendes uanset cookievalg
+  if (name !== "generate_lead") {
     try {
       window.fbq?.("trackCustom", name, params);
     } catch {}
   }
 }
 
-/** Lead-konvertering til Meta (deles event_id med serverens CAPI-kald) og LinkedIn. Kun med samtykke. */
+/** Lead-konvertering til Meta (deles event_id med serverens CAPI-kald, så den ikke tælles dobbelt) og LinkedIn */
 export function trackLead(eventId: string, params: Params = {}) {
   trackEvent("generate_lead", params);
-  if (!hasMarketingConsent()) return;
   try {
     window.fbq?.("track", "Lead", {}, { eventID: eventId });
   } catch {}
+  // LinkedIn kræver stadig samtykke
+  if (!hasMarketingConsent()) return;
   try {
     const conversionId = process.env.NEXT_PUBLIC_LINKEDIN_CONVERSION_ID;
     if (conversionId) window.lintrk?.("track", { conversion_id: Number(conversionId) });

@@ -43,7 +43,8 @@ export default function Consent() {
 
   return (
     <>
-      {consent === "all" && META_ID && (
+      {/* Meta-pixlen indlæses for alle besøgende (valgt af Nohr Marketing). LinkedIn kræver stadig samtykke. */}
+      {META_ID && (
         <Script id="meta-pixel" strategy="afterInteractive">
           {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
@@ -68,8 +69,8 @@ s.parentNode.insertBefore(b,s);})(window.lintrk);`}
         <div className="consent" role="dialog" aria-modal="false" aria-labelledby="consent-title">
           <h2 id="consent-title" className="consent__title">Cookies</h2>
           <p className="consent__text">
-            Vi bruger nødvendige cookies, for at siden virker. Med dit samtykke bruger vi også cookies
-            fra Meta og LinkedIn til at måle og målrette vores annoncer.{" "}
+            Vi bruger cookies, for at siden virker, og Meta Pixel til at måle og målrette vores annoncer på
+            Facebook og Instagram. Med dit samtykke bruger vi også cookies fra LinkedIn.{" "}
             <Link href="/cookiepolitik">Læs cookiepolitikken</Link>
           </p>
           <div className="consent__actions">
