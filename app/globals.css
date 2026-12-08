@@ -1508,3 +1508,9 @@ textarea:focus-visible {
 .crosssell p:last-child {
   margin-bottom: 0;
 }
+@media (max-width: 379px) {
+  /* Ordmærket er langt – på små skærme ligger scanneren lige under headeren, så knappen er overflødig */
+  .header__nav .btn--small {
+    display: none;
+  }
+}

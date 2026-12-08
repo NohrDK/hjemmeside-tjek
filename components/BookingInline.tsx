@@ -42,7 +42,7 @@ export default function BookingInline({ url, label = "Vælg et tidspunkt →" }:
       .then(() => {
         const sep = url.includes("?") ? "&" : "?";
         window.Calendly!.initInlineWidget({
-          url: `${url}${sep}hide_gdpr_banner=1&utm_source=hjemmeside-tjek&utm_medium=tak-side`,
+          url: `${url}${sep}hide_gdpr_banner=1&utm_source=hjemmeside-tjekket&utm_medium=tak-side`,
           parentElement: el,
         });
         el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });

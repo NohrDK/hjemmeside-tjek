@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "fs/promises";
 import { join } from "path";
 
-export const alt = "Hjemmeside-tjek – få et gratis tjek af din hjemmeside";
+export const alt = "Hjemmeside-tjekket – få et gratis tjek af din hjemmeside";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -33,7 +33,7 @@ export default async function OgImage() {
             <circle cx="20" cy="20" r="13" fill="#F5D547" />
             <path d="M13.5 20.5l4.5 4.5 8.5-9.5" fill="none" stroke="#1D3F72" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1.5 }}>hjemmeside-tjek</span>
+          <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1.5 }}>hjemmeside-tjekket</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ fontSize: 84, fontWeight: 800, lineHeight: 1, letterSpacing: -3, maxWidth: 900 }}>

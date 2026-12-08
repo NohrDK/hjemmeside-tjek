@@ -86,7 +86,7 @@ async function runHtml(url: string): Promise<Check[]> {
         fetch(target, {
           signal,
           redirect: "manual",
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; HjemmesideTjek/1.0; +https://www.hjemmeside-tjek.dk)" },
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; HjemmesideTjek/1.0; +https://www.hjemmeside-tjekket.dk)" },
         }),
       10000
     );

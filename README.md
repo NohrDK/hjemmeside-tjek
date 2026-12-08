@@ -1,4 +1,4 @@
-# Hjemmeside-tjek
+# Hjemmeside-tjekket
 
 Gratis tjek af en hjemmeside (hastighed, SEO, tilgængelighed, teknik og kontaktmuligheder) og et prisoverslag
 fra Nohr Marketing ApS på ny hjemmeside, forbedringer, hosting eller serviceaftale.
@@ -27,4 +27,4 @@ Søsterside til Marketingtjekket – samme formularmotor, mails, ark og sporing.
 ## Opsætning
 
 Se `.env.example`. Resend, Google-servicekonto og Calendly kan deles med Marketingtjekket.
-Læg kolonneoverskrifterne fra `SHEET_COLUMNS` i `lib/sheets.ts` i række 1 på fanen `Hjemmeside-tjek`.
+Læg kolonneoverskrifterne fra `SHEET_COLUMNS` i `lib/sheets.ts` i række 1 på fanen `Hjemmeside-tjekket`.

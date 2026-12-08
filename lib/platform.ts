@@ -1,7 +1,7 @@
 import type { Step } from "./form-schema";
 
 /**
- * Alt, der er specifikt for Hjemmeside-tjek, ligger her.
+ * Alt, der er specifikt for Hjemmeside-tjekket, ligger her.
  * Samme opbygning som Marketingtjekket, så formularmotor, mails og sporing kan genbruges.
  */
 
@@ -186,9 +186,9 @@ export type HeadlineKey = keyof typeof headlines;
 
 export const platform = {
   key: "hjemmesidetjek",
-  name: "Hjemmeside-tjek",
-  wordmark: "hjemmeside-tjek",
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hjemmeside-tjek.dk").replace(/\/$/, ""),
+  name: "Hjemmeside-tjekket",
+  wordmark: "hjemmeside-tjekket",
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hjemmeside-tjekket.dk").replace(/\/$/, ""),
   title: "Gratis tjek af din hjemmeside",
   description:
     "Tjek din hjemmesides hastighed, mobilvisning og synlighed på Google gratis på 30 sekunder, og få et prisoverslag på ny hjemmeside, optimering eller hosting.",
@@ -196,10 +196,10 @@ export const platform = {
   colors: { primary: "#1D3F72", primaryDeep: "#132C52", tint: "#EEF2F8" },
   company,
   responseTime,
-  /** Meta-datasæt for hjemmeside-tjek.dk. Tom = ingen pixel, før der er oprettet et datasæt. */
+  /** Meta-datasæt for hjemmeside-tjekket.dk. Tom = ingen pixel, før der er oprettet et datasæt. */
   metaPixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID || "",
   bookingUrl: process.env.NEXT_PUBLIC_BOOKING_URL || "https://calendly.com/olivernohr/marketing-tjek",
-  sender: `Hjemmeside-tjek er udviklet og drevet af ${company.shortName}.`,
+  sender: `Hjemmeside-tjekket er udviklet og drevet af ${company.shortName}.`,
   /** Mailemne og overskrifter brugt i lead-mails og tak-side */
   leadNoun: "hjemmesidetjek",
   thanksTitle: "Tak! Vi går i gang med dit prisoverslag.",

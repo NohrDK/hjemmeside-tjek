@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         <div className="wrap prose">
           <h2 className="h2">Dataansvarlig</h2>
           <p>
-            Hjemmeside-tjek drives af {c.name}, CVR {c.cvr}, {c.street}, {c.zip} {c.city}. Vi er
+            Hjemmeside-tjekket drives af {c.name}, CVR {c.cvr}, {c.street}, {c.zip} {c.city}. Vi er
             dataansvarlige for de oplysninger, du giver os. Du kan kontakte os på{" "}
             <a href={`mailto:${c.email}`}>{c.email}</a>.
           </p>

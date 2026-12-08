@@ -5,7 +5,7 @@ const faq = platform.faq;
 
 export const metadata: Metadata = {
   title: "Spørgsmål og svar",
-  description: "Svar på de mest almindelige spørgsmål om Hjemmeside-tjek: pris, forløb, hvem der står bag og dine data.",
+  description: "Svar på de mest almindelige spørgsmål om Hjemmeside-tjekket: pris, forløb, hvem der står bag og dine data.",
   alternates: { canonical: "/spoergsmaal" },
 };
 

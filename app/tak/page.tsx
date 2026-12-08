@@ -65,7 +65,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
               <p>En hurtig hjemmeside hjælper mest, når den får besøgende. Få et gratis tjek af dine annoncer, Google og måling.</p>
               <a
                 className="btn btn--ghost"
-                href="https://www.marketingtjekket.dk/?utm_source=hjemmeside-tjek&utm_medium=tak-side&utm_campaign=krydssalg"
+                href="https://www.marketingtjekket.dk/?utm_source=hjemmeside-tjekket&utm_medium=tak-side&utm_campaign=krydssalg"
               >
                 Få et gratis marketingtjek
               </a>

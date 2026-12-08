@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 const cookies = [
-  { name: "mt_consent", owner: "Hjemmeside-tjek", purpose: "Husker dit valg i cookiebanneret", type: "Nødvendig", age: "6 måneder" },
+  { name: "mt_consent", owner: "Hjemmeside-tjekket", purpose: "Husker dit valg i cookiebanneret", type: "Nødvendig", age: "6 måneder" },
   { name: "_fbp", owner: "Meta", purpose: "Måler og målretter annoncer på Facebook og Instagram", type: "Marketing", age: "3 måneder" },
   { name: "_fbc", owner: "Meta", purpose: "Husker, hvilken annonce du kom fra", type: "Marketing", age: "3 måneder" },
   { name: "li_fat_id, lidc, bcookie", owner: "LinkedIn", purpose: "Måler og målretter annoncer på LinkedIn", type: "Marketing", age: "Op til 1 år" },

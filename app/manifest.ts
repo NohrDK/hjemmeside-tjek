@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Hjemmeside-tjek",
-    short_name: "Hjemmeside-tjek",
+    name: "Hjemmeside-tjekket",
+    short_name: "Hjemmeside-tjekket",
     description: "Få et gratis tjek af din hjemmeside.",
     start_url: "/",
     display: "browser",
