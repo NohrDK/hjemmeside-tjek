@@ -52,7 +52,47 @@ export function summaryLine(findings: Finding[]) {
   return `Vi tjekkede ${findings.length} ting. ${parts.join(", og ")}.`.replace(/^(.)/, (m) => m.toUpperCase());
 }
 
-export default function ScanReport({ result, host, onFix }: { result: ScanResult; host: string; onFix: () => void }) {
+export function ReportGate({ result, host, children }: { result: ScanResult; host: string; children: React.ReactNode }) {
+  const c = counts(result.findings);
+  return (
+    <section className="section section--tint srep srep--gate" id="rapport" aria-labelledby="rapport-titel">
+      <div className="wrap gate">
+        <div>
+          <h2 id="rapport-titel" className="h2">
+            Få hele rapporten for {host}
+          </h2>
+          <p className="intro">
+            Du har set det vigtigste. Den fulde rapport gennemgår alle {result.findings.length} punkter med forklaringer, tal og
+            hvad der kan spares. Vi viser den her og sender den på mail, så du kan dele den med den, der står for siden.
+          </p>
+          <ul className="gate__groups" aria-label="Det står i rapporten">
+            {groups.map((g) => {
+              const list = result.findings.filter((f) => f.group === g.id);
+              if (!list.length) return null;
+              const gc = counts(list);
+              return (
+                <li key={g.id}>
+                  <span className="gate__name">{g.title}</span>
+                  <span className="gate__pills">
+                    {gc.bad > 0 && <span className="pill pill--bad">{gc.bad} bør rettes</span>}
+                    {gc.warn > 0 && <span className="pill pill--warn">{gc.warn} kan forbedres</span>}
+                    {gc.bad + gc.warn === 0 && <span className="pill pill--ok">I orden</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="gate__total">
+            I alt {c.bad} bør rettes, og {c.warn} kan forbedres.
+          </p>
+        </div>
+        <div className="hero__form">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+export default function ScanReport({ result, host, onFix, sentTo }: { result: ScanResult; host: string; onFix: () => void; sentTo?: string }) {
   const c = counts(result.findings);
   const toFix = c.bad + c.warn;
 
@@ -64,6 +104,11 @@ export default function ScanReport({ result, host, onFix }: { result: ScanResult
             Rapport for {host}
           </h2>
           <p className="intro">{summaryLine(result.findings)}</p>
+          {sentTo && (
+            <p className="srep__sent" role="status">
+              Rapporten er også sendt til {sentTo}. Kan du ikke finde den, så kig i spam.
+            </p>
+          )}
         </div>
 
         <div className="srep__grid">

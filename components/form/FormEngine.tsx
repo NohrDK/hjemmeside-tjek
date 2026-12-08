@@ -28,6 +28,8 @@ type Props = {
   initialAnswers?: Answers;
   /** Hvilken vej gennem siden (fx "fix" eller "ny"), sendes med henvendelsen */
   flow?: string;
+  /** Bliv på siden efter afsendelse i stedet for at gå til takkesiden */
+  onSuccess?: (contact: Record<string, string>) => void;
 };
 
 type Contact = Record<string, string>;
@@ -43,6 +45,7 @@ export default function FormEngine({
   extra,
   initialAnswers,
   flow,
+  onSuccess,
 }: Props) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Answers>(initialAnswers ?? {});
@@ -140,7 +143,10 @@ export default function FormEngine({
         throw new Error(`${body.error || "Henvendelsen blev ikke sendt."}${body.code ? ` (fejlkode: ${body.code})` : ""}`);
       }
       trackLead(eventId, { platform: platformKey, variant });
-      router.push(successHref);
+      if (onSuccess) {
+        setSending(false);
+        onSuccess(contact);
+      } else router.push(successHref);
     } catch (err) {
       setServerError(`${(err as Error).message} Prøv igen, eller skriv til ${fallbackEmail}.`);
       setSending(false);
@@ -164,7 +170,7 @@ export default function FormEngine({
     <form className="engine" onSubmit={onSubmit} noValidate onFocus={markStarted}>
       <div className="engine__top">
         <p className="engine__count" aria-live="polite">
-          Trin {pos + 1} af {total}
+          {total > 1 ? `Trin ${pos + 1} af ${total}` : "Gratis og uforpligtende"}
         </p>
         <div className="engine__bar" aria-hidden="true">
           <span style={{ width: `${((pos + 1) / total) * 100}%` }} />

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { validators } from "@/lib/form-schema";
 import { overallScore, psiFindings, runHtml, runPsi } from "@/lib/scan";
 import type { Finding, ScanResult } from "@/lib/scan-types";
+import { reportPart, sign } from "@/lib/scan-sign";
 
 export type { ScanResult } from "@/lib/scan-types";
 
@@ -34,6 +35,30 @@ export async function GET(req: Request) {
   if (recent.length >= 6) return NextResponse.json({ error: "Vent et øjeblik, og prøv igen." }, { status: 429 });
   hits.set(ip, [...recent, now]);
 
+  // Usynligt bot-filter (Cloudflare Turnstile). Slås til, når TURNSTILE_SECRET_KEY er sat i Vercel.
+  const tsSecret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  if (tsSecret) {
+    const token = req.headers.get("x-turnstile-token") || "";
+    let human = false;
+    if (token) {
+      try {
+        const v = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+          method: "POST",
+          body: new URLSearchParams({ secret: tsSecret, response: token, remoteip: ip }),
+        });
+        const out = (await v.json()) as { success?: boolean; "error-codes"?: string[] };
+        human = out.success === true;
+        if (!human) console.warn("Turnstile afviste scanning", { codes: out["error-codes"] });
+      } catch (e) {
+        // Svarer Cloudflare ikke, lukker vi hellere en enkelt igennem end at stoppe rigtige besøgende
+        console.error("Turnstile kunne ikke kontaktes", e);
+        human = true;
+      }
+    }
+    if (!human)
+      return NextResponse.json({ error: "Vi kunne ikke bekræfte, at du ikke er en robot. Genindlæs siden, og prøv igen." }, { status: 403 });
+  }
+
   const cached = cache.get(url);
   if (cached && now - cached.at < CACHE_MS) return NextResponse.json(cached.data);
 
@@ -62,6 +87,7 @@ export async function GET(req: Request) {
     cms: h?.cms || undefined,
     tracking: h?.tracking ?? [],
     findings,
+    at: now,
     ...(psi.status === "rejected"
       ? {
           psiError: "Googles hastighedsmåling svarede ikke denne gang.",
@@ -69,6 +95,7 @@ export async function GET(req: Request) {
         }
       : {}),
   };
+  data.sig = sign(reportPart(data));
   // Gem kun fulde resultater, så en midlertidig fejl hos Google ikke hænger ved i en time
   if (p && h) cache.set(url, { at: now, data });
   return NextResponse.json(data);

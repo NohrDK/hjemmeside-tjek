@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import FormEngine from "./form/FormEngine";
 import type { ScanResult } from "@/lib/scan-types";
-import ScanReport, { FindingItem, summaryLine } from "./ScanReport";
+import ScanReport, { FindingItem, ReportGate, summaryLine } from "./ScanReport";
 import type { Answers, Step } from "@/lib/form-schema";
 import { trackEvent } from "@/lib/tracking";
+import { getTurnstileToken, preloadTurnstile } from "@/lib/turnstile-client";
 
 type Flow = { key: string; label: string; steps: readonly Step[] | Step[] };
 type Props = {
   title: string;
   lead: string;
   trust: string[];
-  flows: { fix: Flow; ny: Flow };
+  flows: { fix: Flow; ny: Flow; rapport: Flow };
   platformKey: string;
   fallbackEmail: string;
   sender: string;
@@ -59,6 +60,8 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
   const [result, setResult] = useState<ScanResult | null>(null);
   const [loadStep, setLoadStep] = useState(0);
   const resultRef = useRef<HTMLDivElement>(null);
+  const [sentTo, setSentTo] = useState("");
+  const tsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (state !== "loading") return;
@@ -76,13 +79,18 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
     }
     setState("loading");
     setError("");
+    setSentTo("");
     trackEvent("scan_start", { platform: platformKey });
     try {
-      const res = await fetch(`/api/scan?url=${encodeURIComponent(url.trim())}`);
+      const token = tsRef.current ? await getTurnstileToken(tsRef.current) : "";
+      const res = await fetch(`/api/scan?url=${encodeURIComponent(url.trim())}`, {
+        headers: token ? { "x-turnstile-token": token } : undefined,
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Tjekket mislykkedes. Prøv igen.");
       setResult(data);
       setState("done");
+      window.dispatchEvent(new Event("scan:done"));
       trackEvent("scan_complete", { platform: platformKey, performance: data.scores?.performance ?? -1 });
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (err) {
@@ -115,6 +123,17 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
         scan_facts: [`Bygget med: ${result.cms || "ukendt"}`, `Måling: ${result.tracking.join(", ") || "ingen fundet"}`].join(". "),
       }
     : undefined;
+  const top = [...bad, ...warn].slice(0, 3);
+  const signedReport = result?.sig
+    ? (() => {
+        // Samme felter som serveren har signeret: alt undtagen mobilbilledet, Googles fejltekst og selve signaturen
+        const { screenshot: _s, psiDetail: _d, sig: _g, ...rest } = result;
+        void _s;
+        void _d;
+        void _g;
+        return rest;
+      })()
+    : undefined;
   const host = result ? result.url.replace(/^https?:\/\//, "") : "";
 
   return (
@@ -137,6 +156,7 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
                   placeholder="dinvirksomhed.dk"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
+                  onFocus={() => void preloadTurnstile()?.catch(() => {})}
                   aria-invalid={state === "error" ? true : undefined}
                   aria-describedby={state === "error" ? "scan-err" : undefined}
                   disabled={state === "loading"}
@@ -145,6 +165,7 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
                   {state === "loading" ? "Tjekker …" : "Tjek min hjemmeside"}
                 </button>
               </div>
+              <div ref={tsRef} className="scanform__ts" />
               {state === "error" && (
                 <p id="scan-err" className="field__err" role="alert">
                   {error}
@@ -208,23 +229,28 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
                 ) : (
                   <p className="scanresult__note">{result.psiError} Vi har stadig tjekket resten af siden.</p>
                 )}
-                {bad.length > 0 && (
+                {top.length > 0 && (
                   <>
                     <p className="scanresult__sub">Det vigtigste at rette</p>
                     <ul className="findings findings--short">
-                      {bad.slice(0, 3).map((f) => (
+                      {top.map((f) => (
                         <FindingItem key={f.id} f={f} compact />
                       ))}
                     </ul>
+                    {bad.length + warn.length > top.length && (
+                      <p className="scanresult__more">
+                        + {bad.length + warn.length - top.length} andre fund i den fulde rapport
+                      </p>
+                    )}
                   </>
                 )}
                 <div className="scanresult__actions">
-                  <button type="button" className="btn btn--light btn--wide" onClick={() => toForm("fix")}>
+                  <a className="btn btn--light btn--wide" href="#rapport">
+                    {sentTo ? "Se hele rapporten" : "Få hele rapporten gratis"}
+                  </a>
+                  <button type="button" className="btn btn--ghost btn--wide" onClick={() => toForm("fix")}>
                     Få fast pris på at få det rettet
                   </button>
-                  <a className="btn btn--ghost btn--wide" href="#rapport">
-                    Se hele rapporten ({result.findings.length} punkter)
-                  </a>
                 </div>
               </div>
             )}
@@ -249,7 +275,31 @@ export default function ScannerFlow({ title, lead, trust, flows, platformKey, fa
         </div>
       </section>
 
-      {state === "done" && result && <ScanReport result={result} host={host} onFix={() => toForm("fix")} />}
+      {state === "done" && result && sentTo && <ScanReport result={result} host={host} onFix={() => toForm("fix")} sentTo={sentTo} />}
+      {state === "done" && result && !sentTo && (
+        <ReportGate result={result} host={host}>
+          {result.sig ? (
+            <FormEngine
+              key={`rapport-${result.url}-${result.at}`}
+              platformKey={platformKey}
+              steps={flows.rapport.steps as Step[]}
+              flow="rapport"
+              variant="rapport"
+              fallbackEmail={fallbackEmail}
+              prefill={{ website: host }}
+              extra={{ ...scanSummary, scan_report: signedReport, scan_sig: result.sig }}
+              onSuccess={(c) => {
+                setSentTo(c.email || "din mail");
+                trackEvent("report_unlocked", { platform: platformKey });
+                requestAnimationFrame(() => document.getElementById("rapport")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+              }}
+            />
+          ) : (
+            <p className="scanresult__note">Rapporten kunne ikke laves denne gang. Tjek siden igen om lidt.</p>
+          )}
+          <p className="sender">{sender}</p>
+        </ReportGate>
+      )}
 
       <section className="section section--tint formsection" aria-labelledby="prisoverslag">
         <div className="wrap formsection__inner">

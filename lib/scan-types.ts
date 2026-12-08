@@ -45,6 +45,10 @@ export type ScanResult = {
   /** Måleværktøjer, vi fandt, fx ["Google Analytics 4", "Meta Pixel"] */
   tracking: string[];
   findings: Finding[];
+  /** Tidspunkt for scanningen (ms) */
+  at: number;
+  /** Serverens signatur, så den fulde rapport kun kan sendes med et ægte resultat */
+  sig?: string;
   psiError?: string;
   /** Googles egen fejlbesked – vises ikke på siden, men kan ses i browserens netværksfane */
   psiDetail?: string;

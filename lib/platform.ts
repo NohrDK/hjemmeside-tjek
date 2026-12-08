@@ -150,10 +150,24 @@ const newForm: Step[] = [
   },
 ];
 
-/** To veje gennem siden. Rækkefølgen her bestemmer kolonnerne i arket. */
+/** Kun kontaktoplysninger – låser den fulde rapport op og sender den på mail */
+const reportForm: Step[] = [
+  {
+    id: "contact",
+    type: "contact",
+    title: "Få hele rapporten på mail",
+    submitLabel: "Send mig hele rapporten",
+    senderNote: `${company.shortName} sender rapporten og ringer måske kort for at høre, om du har spørgsmål til den.`,
+    consentText: "I må sende rapporten på mail og ringe til mig om den.",
+    fields: contactFields(true),
+  },
+];
+
+/** Vejene gennem siden. Rækkefølgen her bestemmer kolonnerne i arket. */
 export const flows = {
   fix: { key: "fix", label: "Ret min hjemmeside", steps: fixForm },
   ny: { key: "ny", label: "Ny hjemmeside", steps: newForm },
+  rapport: { key: "rapport", label: "Fuld rapport", steps: reportForm },
 } as const;
 export type FlowKey = keyof typeof flows;
 

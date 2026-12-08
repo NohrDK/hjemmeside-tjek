@@ -9,6 +9,13 @@ import StartButton from "./StartButton";
  */
 export default function StickyCta({ label, target = "start" }: { label: string; target?: string }) {
   const [show, setShow] = useState(false);
+  // Når der er scannet, er der ikke mere at starte – så skjules knappen helt
+  const [scanned, setScanned] = useState(false);
+  useEffect(() => {
+    const on = () => setScanned(true);
+    window.addEventListener("scan:done", on);
+    return () => window.removeEventListener("scan:done", on);
+  }, []);
 
   useEffect(() => {
     const els = [document.getElementById(target)?.closest("section"), document.getElementById("start")?.closest("section")].filter(
@@ -29,7 +36,7 @@ export default function StickyCta({ label, target = "start" }: { label: string; 
   }, [target]);
 
   return (
-    <div className={`sticky ${show ? "is-shown" : ""}`} aria-hidden={!show}>
+    <div className={`sticky ${show && !scanned ? "is-shown" : ""}`} aria-hidden={!show || scanned}>
       <StartButton className="btn btn--wide" target={target}>
         {label}
       </StartButton>

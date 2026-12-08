@@ -5,6 +5,9 @@ import { answerColumns, flows, marketingPotential, platform } from "@/lib/platfo
 import type { Step } from "@/lib/form-schema";
 import { labelFor, validators, type Answers } from "@/lib/form-schema";
 import { appendRow, sheetsConfigured } from "@/lib/sheets";
+import { verify } from "@/lib/scan-sign";
+import { reportMail } from "@/lib/report-mail";
+import type { ScanResult } from "@/lib/scan-types";
 
 export const runtime = "nodejs";
 
@@ -38,6 +41,8 @@ async function sendWithRetry(resend: Resend, args: SendArgs, key: string, tries 
   return last;
 }
 
+const reportHits = new Map<string, number[]>();
+
 const ATTR_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "landing_page", "referrer"] as const;
 
 export async function POST(req: Request) {
@@ -52,7 +57,7 @@ export async function POST(req: Request) {
   if (str(body.hp) || Number(body.elapsedMs) < 3000) return NextResponse.json({ ok: true });
 
   // Hvilken vej kom leadet ad? Svarene valideres mod netop det skema
-  const flowKey = body.flow === "ny" ? "ny" : "fix";
+  const flowKey = body.flow === "ny" ? "ny" : body.flow === "rapport" ? "rapport" : "fix";
   const steps = flows[flowKey].steps as unknown as Step[];
 
   // Svar: kun kendte trin og kendte værdier
@@ -80,6 +85,25 @@ export async function POST(req: Request) {
     websiteOk && validators.name(contact.name) && validators.phone(contact.phone) &&
     validators.email(contact.email) && body.consent === true;
   if (!valid) return NextResponse.json({ error: "Der mangler oplysninger i formularen." }, { status: 400 });
+
+  // Den fulde rapport sendes kun med et resultat, som vores egen scanner har signeret
+  const rawReport = ((body.extra ?? {}) as Record<string, unknown>).scan_report;
+  const report =
+    flowKey === "rapport" && rawReport && typeof rawReport === "object" && verify(rawReport, ((body.extra ?? {}) as Record<string, unknown>).scan_sig)
+      ? (rawReport as Omit<ScanResult, "screenshot" | "psiDetail" | "sig">)
+      : null;
+  if (report && Date.now() - Number(report.at || 0) > 24 * 60 * 60 * 1000)
+    return NextResponse.json({ error: "Rapporten er udløbet. Tjek siden igen, og prøv så igen.", code: "R2" }, { status: 400 });
+  if (flowKey === "rapport") {
+    // Højst 5 rapporter pr. 10 minutter pr. IP, så rapportmailen ikke kan bruges til masseudsendelse
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "ukendt";
+    const now = Date.now();
+    const recent = (reportHits.get(ip) || []).filter((t) => now - t < 10 * 60_000);
+    if (recent.length >= 5) return NextResponse.json({ error: "Vent lidt, og prøv igen.", code: "R3" }, { status: 429 });
+    reportHits.set(ip, [...recent, now]);
+  }
+  if (flowKey === "rapport" && !report)
+    return NextResponse.json({ error: "Rapporten er udløbet. Tjek siden igen, og prøv så igen.", code: "R1" }, { status: 400 });
 
   const rawAttr = (body.attribution ?? {}) as Record<string, unknown>;
   const attr: Record<string, string> = {};
@@ -165,7 +189,10 @@ export async function POST(req: Request) {
       from,
       to,
       replyTo: contact.email,
-      subject: `${flowKey === "ny" ? "Ny hjemmeside" : "Ret hjemmeside"}: ${contact.website || contact.name} (marketing: ${potential.split(" ")[0]})`,
+      subject:
+        flowKey === "rapport"
+          ? `Fuld rapport: ${contact.website || contact.name} (${report?.overall ?? "?"}/100)`
+          : `${flowKey === "ny" ? "Ny hjemmeside" : "Ret hjemmeside"}: ${contact.website || contact.name} (marketing: ${potential.split(" ")[0]})`,
       html: `<h2 style="font-family:sans-serif">Nyt ${platform.leadNoun}</h2><table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif">${rows
         .map(([k, v]) => `<tr><td style="color:#566866;vertical-align:top">${esc(k)}</td><td>${esc(v)}</td></tr>`)
         .join("")}</table><p style="font-family:sans-serif">Ring inden for ${platform.responseTime}.</p>`,
@@ -181,12 +208,20 @@ export async function POST(req: Request) {
 
     const first = contact.name.split(" ")[0];
     const c = platform.company;
+    const footer = `${platform.sender} ${c.name}, CVR ${c.cvr}, ${c.street}, ${c.zip} ${c.city}.`;
+    const mailToCustomer = report
+      ? (() => {
+          const m = reportMail(report, { first, siteUrl: platform.url, bookingUrl: platform.bookingUrl, phone: c.phone, footer });
+          return { subject: m.subject, html: m.html, text: m.text };
+        })()
+      : null;
     const confirmation = await sendWithRetry(resend, {
         from,
         to: contact.email,
         replyTo: to,
-        subject: flowKey === "ny" ? "Vi går i gang med dit prisoverslag" : "Vi går i gang med prisen på dine rettelser",
-        text: `Hej ${first}
+        ...(mailToCustomer ?? {}),
+        subject: mailToCustomer ? mailToCustomer.subject : flowKey === "ny" ? "Vi går i gang med dit prisoverslag" : "Vi går i gang med prisen på dine rettelser",
+        text: mailToCustomer ? mailToCustomer.text : `Hej ${first}
 
 Tak for din henvendelse. ${flowKey === "ny" ? "Vi går i gang med dit prisoverslag på en ny hjemmeside" : `Vi går i gang med en fast pris på at rette ${contact.website || "din hjemmeside"}`}.
 
@@ -197,7 +232,7 @@ Har du spørgsmål i mellemtiden, kan du bare svare på denne mail.
 Venlig hilsen
 ${platform.name}
 
-${platform.sender} ${c.name}, CVR ${c.cvr}, ${c.street}, ${c.zip} ${c.city}.`,
+${footer}`,
     }, `confirm-${leadKey}`);
     // Resend kaster ikke ved fejl – den returnerer { error }. Log den, så den kan ses i Vercel → Logs.
     if (confirmation.error) console.error("Bekræftelsesmail til kunden fejlede", { from, error: confirmation.error });

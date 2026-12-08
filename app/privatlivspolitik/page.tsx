@@ -61,13 +61,23 @@ export default function PrivacyPage() {
           <p>
             Når du bruger tjekket, henter vi den offentlige hjemmeside, du har skrevet, og sender adressen til Googles
             PageSpeed Insights for at måle den. Resultatet gemmes kortvarigt (højst en time), så samme side ikke
-            skal måles igen. Tjekket kræver ingen personoplysninger.
+            skal måles igen. Selve tjekket kræver ingen personoplysninger.
+          </p>
+          <p>
+            For at beskytte tjekket mod robotter bruger vi Cloudflare Turnstile. Når du starter et tjek, undersøger
+            Cloudflare kortvarigt teknisk information fra din browser, fx IP-adresse og browsertype, for at vurdere, om
+            du er et menneske. Det sker for at forhindre misbrug (legitim interesse), og Cloudflare bruger ikke
+            oplysningerne til markedsføring.
+          </p>
+          <p>
+            Beder du om den fulde rapport, skriver du navn, telefon og mail. Vi sender rapporten til din mail, gemmer
+            henvendelsen og må ringe kort til dig om den, som du har givet lov til i formularen.
           </p>
 
           <h2 className="h2">Hvem vi deler med</h2>
           <p>
             Vi sælger ikke og giver ikke dine oplysninger videre til andre virksomheder. Vi bruger
-            databehandlere til at drive siden: Vercel (hosting), Resend (afsendelse af mails) og Google (opbevaring af henvendelser i Google Sheets). Booker du selv en samtale, sker det i Calendly, som behandler de oplysninger, du indtaster dér. Hashede
+            databehandlere til at drive siden: Vercel (hosting), Cloudflare (beskyttelse mod robotter), Resend (afsendelse af mails) og Google (opbevaring af henvendelser i Google Sheets). Booker du selv en samtale, sker det i Calendly, som behandler de oplysninger, du indtaster dér. Hashede
             kontaktoplysninger deles med Meta som beskrevet ovenfor.
             Nogle af disse leverandører er placeret i USA. Overførsler sker på grundlag af EU-U.S. Data Privacy
             Framework eller EU-Kommissionens standardkontraktbestemmelser.
