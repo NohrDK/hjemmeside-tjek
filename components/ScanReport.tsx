@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/tracking";
 import { groups, type Finding, type ScanResult, type Status } from "@/lib/scan-types";
 
 const statusText: Record<Status, string> = { ok: "I orden", warn: "Kan forbedres", bad: "Bør rettes" };
@@ -92,6 +93,37 @@ export function ReportGate({ result, host, children }: { result: ScanResult; hos
   );
 }
 
+/** Henvisning til Marketingtjekket – skarpere, når tjekket har fundet huller i måling og annoncer */
+function MarketingNudge({ result, host }: { result: ScanResult; host: string }) {
+  const gaps = result.findings.filter((f) => f.group === "marketing" && f.status !== "ok" && (f.id === "ga" || f.id === "ads"));
+  const href = `https://www.marketingtjekket.dk/?side=${encodeURIComponent(host)}&utm_source=hjemmeside-tjekket&utm_medium=rapport&utm_campaign=krydssalg#start`;
+  return (
+    <aside className="nudge" aria-labelledby="nudge-titel">
+      <div>
+        <h3 id="nudge-titel" className="nudge__title">
+          {gaps.length ? "Får du kunder nok ud af din markedsføring?" : "Vil du også have tjekket din markedsføring?"}
+        </h3>
+        <p className="nudge__text">
+          {gaps.length
+            ? `Tjekket fandt, at ${gaps
+                .map((f) => (f.id === "ads" ? "annoncer ikke kan måles" : f.title.startsWith("Gammel") ? "siden bruger en gammel Google Analytics, der er lukket" : "besøg ikke bliver målt"))
+                .join(", og at ")}. Så er det svært at se, hvad annoncerne giver. Marketingtjekket ser på dine annoncer, kanaler og budget og giver dig konkrete forslag.`
+            : "Hjemmesiden er kun den ene halvdel. Marketingtjekket ser på dine annoncer, kanaler og budget og giver dig konkrete forslag. Det er også gratis og tager 2 minutter."}
+        </p>
+      </div>
+      <a
+        className="btn btn--light"
+        href={href}
+        target="_blank"
+        rel="noopener"
+        onClick={() => trackEvent("crosssell_click", { to: "marketingtjekket", from: "rapport" })}
+      >
+        Tjek min markedsføring
+      </a>
+    </aside>
+  );
+}
+
 export default function ScanReport({ result, host, onFix, sentTo }: { result: ScanResult; host: string; onFix: () => void; sentTo?: string }) {
   const c = counts(result.findings);
   const toFix = c.bad + c.warn;
@@ -109,6 +141,7 @@ export default function ScanReport({ result, host, onFix, sentTo }: { result: Sc
               Rapporten er også sendt til {sentTo}. Kan du ikke finde den, så kig i spam.
             </p>
           )}
+          {sentTo && <MarketingNudge result={result} host={host} />}
         </div>
 
         <div className="srep__grid">

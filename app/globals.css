@@ -1868,3 +1868,28 @@ textarea:focus-visible {
 .scanform__ts:not(:empty) {
   margin-top: 0.75rem;
 }
+.nudge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 14px;
+  background: var(--petrol-deep);
+  color: #fff;
+}
+.nudge > div {
+  flex: 1 1 22rem;
+}
+.nudge__title {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.25;
+}
+.nudge__text {
+  margin: 0.35rem 0 0;
+  color: #d6e0ef;
+  font-size: var(--fs-sm);
+}
