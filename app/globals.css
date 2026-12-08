@@ -1649,21 +1649,21 @@ textarea:focus-visible {
 }
 
 /* Rapport */
-.report {
+.srep {
   scroll-margin-top: 1rem;
   border-top: 1px solid var(--line);
 }
-.report__head {
+.srep__head {
   max-width: 44rem;
   margin-bottom: 2rem;
 }
-.report__grid {
+.srep__grid {
   display: grid;
   grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
   gap: clamp(1.5rem, 4vw, 3.5rem);
   align-items: start;
 }
-.report__aside {
+.srep__aside {
   position: sticky;
   top: 1.5rem;
   display: grid;
@@ -1716,7 +1716,7 @@ textarea:focus-visible {
   background: var(--tint);
 }
 .fieldnote--bad { background: #fbeeea; }
-.report__groups {
+.srep__groups {
   display: grid;
   gap: 2.5rem;
 }
@@ -1763,46 +1763,46 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
 }
-.report__cta {
+.srep__cta {
   padding: 1.75rem;
   border-radius: 16px;
   background: var(--petrol);
   color: #fff;
 }
-.report__ctatitle {
+.srep__ctatitle {
   margin: 0;
   font-size: var(--fs-lg);
   line-height: 1.2;
 }
-.report__cta p {
+.srep__cta p {
   margin: 0.5rem 0 1.25rem;
   color: #d6e0ef;
   max-width: 36rem;
 }
 @media (max-width: 900px) {
-  .report__grid {
+  .srep__grid {
     grid-template-columns: 1fr;
   }
-  .report__aside {
+  .srep__aside {
     position: static;
     grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
     align-items: start;
   }
-  .report__aside > :not(.phone) {
+  .srep__aside > :not(.phone) {
     grid-column: 2;
   }
-  .report__aside .phone {
+  .srep__aside .phone {
     grid-row: 1 / span 3;
   }
 }
 @media (max-width: 560px) {
-  .report__aside {
+  .srep__aside {
     grid-template-columns: 1fr;
   }
-  .report__aside > :not(.phone) {
+  .srep__aside > :not(.phone) {
     grid-column: auto;
   }
-  .report__aside .phone {
+  .srep__aside .phone {
     grid-row: auto;
   }
   .phone img {

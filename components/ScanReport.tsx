@@ -57,17 +57,17 @@ export default function ScanReport({ result, host, onFix }: { result: ScanResult
   const toFix = c.bad + c.warn;
 
   return (
-    <section className="section report" id="rapport" aria-labelledby="rapport-titel">
+    <section className="section srep" id="rapport" aria-labelledby="rapport-titel">
       <div className="wrap">
-        <div className="report__head">
+        <div className="srep__head">
           <h2 id="rapport-titel" className="h2">
             Rapport for {host}
           </h2>
           <p className="intro">{summaryLine(result.findings)}</p>
         </div>
 
-        <div className="report__grid">
-          <aside className="report__aside">
+        <div className="srep__grid">
+          <aside className="srep__aside">
             {result.screenshot && (
               <figure className="phone">
                 <img src={result.screenshot} alt={`Sådan ser ${host} ud på en mobil`} width={180} height={320} />
@@ -103,7 +103,7 @@ export default function ScanReport({ result, host, onFix }: { result: ScanResult
             </div>
           </aside>
 
-          <div className="report__groups">
+          <div className="srep__groups">
             {groups.map((g) => {
               const list = result.findings.filter((f) => f.group === g.id);
               if (!list.length) return null;
@@ -146,8 +146,8 @@ export default function ScanReport({ result, host, onFix }: { result: ScanResult
               );
             })}
 
-            <div className="report__cta">
-              <h3 className="report__ctatitle">
+            <div className="srep__cta">
+              <h3 className="srep__ctatitle">
                 {toFix > 0 ? `Vi retter de ${toFix} ting til en fast pris` : "Siden er i god form"}
               </h3>
               <p>
